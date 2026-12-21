@@ -10,70 +10,66 @@
     --ink: #171717;
     --line: #bdbdbd;
     --paper: #fff;
-    /* 教科書体を優先。端末にない場合は明朝系へフォールバック */
     font-family: "UD デジタル 教科書体 N-R", "UD デジタル 教科書体 NK-R",
       "教科書体", "YuKyokasho", "Yu Mincho", "Hiragino Mincho ProN",
       "Noto Serif JP", serif;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: transparent; color: var(--ink); }
+  html, body { margin: 0; padding: 0; background: transparent; color: var(--ink); }
   .panel {
-    width: 100%; min-height: 100vh; padding: 12px;
-    display: flex; flex-direction: column; align-items: flex-end;
-    justify-content: center; gap: 12px;
+    width: 100%; max-width: 220px; min-height: 220px; margin: 0 0 0 auto;
+    padding: 7px; display: flex; flex-direction: column;
+    align-items: flex-end; justify-content: flex-start; gap: 9px;
   }
-  .groups {
-    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 4px; width: min(100%, 560px);
+  .controls {
+    width: 100%; align-self: flex-end; display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: auto auto; gap: 5px;
   }
   button {
     font: inherit; cursor: pointer; border: 1px solid var(--line);
-    background: #fff; color: var(--ink); border-radius: 6px;
-    min-height: 38px; padding: 5px 3px;
+    background: #fff; color: var(--ink); border-radius: 5px;
+    min-height: 34px; padding: 4px 2px; font-size: 14px;
+    white-space: nowrap;
   }
   button[aria-pressed="true"] { background: #222; color: #fff; border-color: #222; }
+  .nav { display: flex; gap: 4px; min-width: 0; }
+  .nav button { flex: 1; min-width: 0; font-family: Arial, sans-serif; font-size: 19px; line-height: 1; }
   .display {
-    width: 112px; min-height: 190px; padding: 12px 13px;
-    border: 1px solid var(--line); border-radius: 8px;
+    width: 126px; height: 158px; align-self: flex-end; padding: 8px 12px;
+    border: 1px solid var(--line); border-radius: 7px;
     display: flex; align-items: center; justify-content: flex-end;
     background: var(--paper);
   }
   .kanshi {
     display: flex; flex-direction: column; align-items: flex-end;
-    text-align: right; font-size: clamp(62px, 10vw, 88px);
-    line-height: 1.04; font-weight: 500; letter-spacing: 0;
-    font-feature-settings: "palt";
+    text-align: right; font-size: 76px; line-height: 1.02;
+    font-weight: 500; letter-spacing: 0; font-feature-settings: "palt";
   }
-  .nav { display: flex; gap: 7px; width: 112px; }
-  .nav button { flex: 1; min-height: 42px; font-size: 14px; }
-  .count { width: 112px; text-align: right; font-size: 12px; color: #777; }
-  @media (max-width: 420px) {
-    .panel { padding: 7px; gap: 9px; }
-    .groups { gap: 3px; }
-    .groups button { font-size: 11px; min-height: 36px; }
-    .display { width: 94px; min-height: 160px; }
-    .nav, .count { width: 94px; }
-    .kanshi { font-size: 64px; }
+  @media (max-width: 230px) {
+    .panel { padding: 5px; gap: 7px; }
+    button { font-size: 12px; min-height: 31px; }
+    .display { width: 112px; height: 142px; }
+    .kanshi { font-size: 68px; }
   }
 </style>
 </head>
 <body>
 <main class="panel" aria-label="時柱切り替えパネル">
-  <div class="groups" role="group" aria-label="日干グループ">
-    <button type="button" data-group="0" aria-pressed="false">甲・己</button>
-    <button type="button" data-group="1" aria-pressed="false">乙・庚</button>
-    <button type="button" data-group="2" aria-pressed="false">丙・辛</button>
-    <button type="button" data-group="3" aria-pressed="true">丁・壬</button>
-    <button type="button" data-group="4" aria-pressed="false">戊・癸</button>
+  <div class="controls" role="group" aria-label="日干グループ">
+    <button type="button" data-group="0" aria-pressed="false">甲己</button>
+    <button type="button" data-group="1" aria-pressed="false">乙庚</button>
+    <button type="button" data-group="2" aria-pressed="false">丙辛</button>
+    <button type="button" data-group="3" aria-pressed="true">丁壬</button>
+    <button type="button" data-group="4" aria-pressed="false">戊癸</button>
+    <div class="nav" aria-label="候補の切り替え">
+      <button type="button" id="prev" aria-label="前の候補">←</button>
+      <button type="button" id="next" aria-label="次の候補">→</button>
+    </div>
   </div>
   <section class="display" aria-live="polite" aria-label="現在の時柱">
     <div class="kanshi"><span id="stem">庚</span><span id="branch">子</span></div>
   </section>
-  <div class="count" id="count">1 / 13</div>
-  <div class="nav">
-    <button type="button" id="prev" aria-label="前の候補">←</button>
-    <button type="button" id="next" aria-label="次の候補">→</button>
-  </div>
 </main>
 <script>
 const cycle = [
@@ -88,12 +84,10 @@ const starts = [0, 12, 24, 36, 48];
 let group = 3, index = 0;
 const stem = document.getElementById("stem");
 const branch = document.getElementById("branch");
-const count = document.getElementById("count");
 function render() {
   const pair = cycle[(starts[group] + index) % 60];
   stem.textContent = pair[0];
   branch.textContent = pair[1];
-  count.textContent = `${index + 1} / 13`;
   document.querySelectorAll("[data-group]").forEach(button => {
     button.setAttribute("aria-pressed", Number(button.dataset.group) === group ? "true" : "false");
   });
