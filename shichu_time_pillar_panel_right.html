@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>時柱切り替えパネル</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #171717;
+    --line: #bdbdbd;
+    --paper: #fff;
+    /* 教科書体を優先。端末にない場合は明朝系へフォールバック */
+    font-family: "UD デジタル 教科書体 N-R", "UD デジタル 教科書体 NK-R",
+      "教科書体", "YuKyokasho", "Yu Mincho", "Hiragino Mincho ProN",
+      "Noto Serif JP", serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: transparent; color: var(--ink); }
+  .panel {
+    width: 100%; min-height: 100vh; padding: 12px;
+    display: flex; flex-direction: column; align-items: flex-end;
+    justify-content: center; gap: 12px;
+  }
+  .groups {
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px; width: min(100%, 560px);
+  }
+  button {
+    font: inherit; cursor: pointer; border: 1px solid var(--line);
+    background: #fff; color: var(--ink); border-radius: 6px;
+    min-height: 38px; padding: 5px 3px;
+  }
+  button[aria-pressed="true"] { background: #222; color: #fff; border-color: #222; }
+  .display {
+    width: 112px; min-height: 190px; padding: 12px 13px;
+    border: 1px solid var(--line); border-radius: 8px;
+    display: flex; align-items: center; justify-content: flex-end;
+    background: var(--paper);
+  }
+  .kanshi {
+    display: flex; flex-direction: column; align-items: flex-end;
+    text-align: right; font-size: clamp(62px, 10vw, 88px);
+    line-height: 1.04; font-weight: 500; letter-spacing: 0;
+    font-feature-settings: "palt";
+  }
+  .nav { display: flex; gap: 7px; width: 112px; }
+  .nav button { flex: 1; min-height: 42px; font-size: 14px; }
+  .count { width: 112px; text-align: right; font-size: 12px; color: #777; }
+  @media (max-width: 420px) {
+    .panel { padding: 7px; gap: 9px; }
+    .groups { gap: 3px; }
+    .groups button { font-size: 11px; min-height: 36px; }
+    .display { width: 94px; min-height: 160px; }
+    .nav, .count { width: 94px; }
+    .kanshi { font-size: 64px; }
+  }
+</style>
+</head>
+<body>
+<main class="panel" aria-label="時柱切り替えパネル">
+  <div class="groups" role="group" aria-label="日干グループ">
+    <button type="button" data-group="0" aria-pressed="false">甲・己</button>
+    <button type="button" data-group="1" aria-pressed="false">乙・庚</button>
+    <button type="button" data-group="2" aria-pressed="false">丙・辛</button>
+    <button type="button" data-group="3" aria-pressed="true">丁・壬</button>
+    <button type="button" data-group="4" aria-pressed="false">戊・癸</button>
+  </div>
+  <section class="display" aria-live="polite" aria-label="現在の時柱">
+    <div class="kanshi"><span id="stem">庚</span><span id="branch">子</span></div>
+  </section>
+  <div class="count" id="count">1 / 13</div>
+  <div class="nav">
+    <button type="button" id="prev" aria-label="前の候補">←</button>
+    <button type="button" id="next" aria-label="次の候補">→</button>
+  </div>
+</main>
+<script>
+const cycle = [
+  "甲子","乙丑","丙寅","丁卯","戊辰","己巳","庚午","辛未","壬申","癸酉",
+  "甲戌","乙亥","丙子","丁丑","戊寅","己卯","庚辰","辛巳","壬午","癸未",
+  "甲申","乙酉","丙戌","丁亥","戊子","己丑","庚寅","辛卯","壬辰","癸巳",
+  "甲午","乙未","丙申","丁酉","戊戌","己亥","庚子","辛丑","壬寅","癸卯",
+  "甲辰","乙巳","丙午","丁未","戊申","己酉","庚戌","辛亥","壬子","癸丑",
+  "甲寅","乙卯","丙辰","丁巳","戊午","己未","庚申","辛酉","壬戌","癸亥"
+];
+const starts = [0, 12, 24, 36, 48];
+let group = 3, index = 0;
+const stem = document.getElementById("stem");
+const branch = document.getElementById("branch");
+const count = document.getElementById("count");
+function render() {
+  const pair = cycle[(starts[group] + index) % 60];
+  stem.textContent = pair[0];
+  branch.textContent = pair[1];
+  count.textContent = `${index + 1} / 13`;
+  document.querySelectorAll("[data-group]").forEach(button => {
+    button.setAttribute("aria-pressed", Number(button.dataset.group) === group ? "true" : "false");
+  });
+}
+document.querySelectorAll("[data-group]").forEach(button => {
+  button.addEventListener("click", () => { group = Number(button.dataset.group); index = 0; render(); });
+});
+document.getElementById("prev").addEventListener("click", () => { index = (index + 12) % 13; render(); });
+document.getElementById("next").addEventListener("click", () => { index = (index + 1) % 13; render(); });
+render();
+</script>
+</body>
+</html>
