@@ -1,1 +1,0 @@
-# shichu-time-pillar
